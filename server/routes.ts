@@ -4,22 +4,77 @@ import session from "express-session";
 import { storage } from "./storage";
 import { loginSchema, insertUserSchema } from "@shared/schema";
 import { z } from "zod";
+import ActiveDirectory from "activedirectory2";
 
-// Mock Active Directory authentication
+// Active Directory configuration
+const adConfig = {
+  url: 'ldap://capstone-ad1.capstone.ca:389',
+  baseDN: 'dc=capstone,dc=ca',
+  username: process.env.AD_BIND_USER || 'ldapuser@capstone.ca',
+  password: process.env.AD_BIND_PASSWORD || ''
+};
+
+// Real Active Directory authentication
 async function authenticateWithAD(username: string, password: string) {
-  // In production, this would connect to capstone-ad1.capstone.ca
-  // For demo purposes, we'll accept any non-empty credentials
   if (!username || !password) {
     return null;
   }
-  
-  // Simulate AD user data
-  return {
-    username,
-    displayName: username.charAt(0).toUpperCase() + username.slice(1),
-    email: `${username}@capstone.ca`,
-    department: "IT Department",
-  };
+
+  // Only use mock if explicitly no AD password is set
+  if (!adConfig.password) {
+    console.log('AD credentials not configured, using mock authentication');
+    return {
+      username,
+      displayName: username.charAt(0).toUpperCase() + username.slice(1),
+      email: `${username}@capstone.ca`,
+      department: "IT Department",
+    };
+  }
+
+  // Real AD authentication
+  return new Promise((resolve) => {
+    const ad = new ActiveDirectory(adConfig);
+    
+    console.log('Attempting AD authentication for:', username);
+    
+    // Authenticate user against AD
+    ad.authenticate(`${username}@capstone.ca`, password, (err, auth) => {
+      if (err) {
+        console.error('AD authentication error:', err);
+        resolve(null);
+        return;
+      }
+      
+      if (!auth) {
+        console.log('AD authentication failed for:', username);
+        resolve(null);
+        return;
+      }
+      
+      console.log('AD authentication successful for:', username);
+      
+      // Get user details from AD
+      ad.findUser(username, (err, user) => {
+        if (err || !user) {
+          console.error('AD user lookup error:', err);
+          resolve({
+            username,
+            displayName: username,
+            email: `${username}@capstone.ca`,
+            department: "Unknown Department",
+          });
+          return;
+        }
+        
+        resolve({
+          username: user.sAMAccountName || username,
+          displayName: user.displayName || user.cn || username,
+          email: user.mail || `${username}@capstone.ca`,
+          department: user.department || "Unknown Department",
+        });
+      });
+    });
+  });
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
