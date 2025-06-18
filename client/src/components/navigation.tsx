@@ -49,12 +49,7 @@ export function Navigation({ onLoginClick }: NavigationProps) {
               >
                 About
               </button>
-              <button
-                onClick={() => scrollToSection("work")}
-                className="text-gray-600 hover:text-orange-500 px-3 py-2 text-sm font-medium transition-colors"
-              >
-                Work
-              </button>
+
               <button
                 onClick={() => scrollToSection("contact")}
                 className="text-gray-600 hover:text-orange-500 px-3 py-2 text-sm font-medium transition-colors"
@@ -104,12 +99,7 @@ export function Navigation({ onLoginClick }: NavigationProps) {
             >
               About
             </button>
-            <button
-              onClick={() => scrollToSection("work")}
-              className="block w-full text-left px-3 py-2 text-gray-600 hover:text-orange-500"
-            >
-              Work
-            </button>
+
             <button
               onClick={() => scrollToSection("contact")}
               className="block w-full text-left px-3 py-2 text-gray-600 hover:text-orange-500"

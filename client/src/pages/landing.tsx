@@ -14,7 +14,6 @@ export default function Landing() {
       <Navigation onLoginClick={() => setIsLoginModalOpen(true)} />
       <HeroSection />
       <AboutSection />
-      <WorkSection />
       <ContactSection />
       
       {/* Footer */}

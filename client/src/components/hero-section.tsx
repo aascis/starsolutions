@@ -13,7 +13,7 @@ export function HeroSection() {
   };
 
   return (
-    <section id="home" className="min-h-screen gradient-bg relative overflow-hidden pt-24">
+    <section id="home" className="min-h-screen gradient-bg relative overflow-hidden pt-32">
       {/* Geometric Shapes */}
       <div className="geometric-shape top-20 left-10 w-32 h-32 bg-white rounded-full floating-animation"></div>
       <div className="geometric-shape top-40 right-20 w-24 h-24 bg-yellow-400 rounded-lg transform rotate-45" style={{animationDelay: "-2s"}}></div>
