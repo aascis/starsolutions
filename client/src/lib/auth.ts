@@ -6,11 +6,13 @@ export interface User {
   displayName: string;
   email?: string;
   department?: string;
+  role?: string;
 }
 
 export interface LoginData {
   username: string;
   password: string;
+  loginType: "employee" | "customer";
   rememberMe?: boolean;
 }
 
@@ -23,7 +25,7 @@ export async function logout(): Promise<void> {
   await apiRequest("POST", "/api/auth/logout");
 }
 
-export async function getCurrentUser(): Promise<{ user: User } | null> {
+export async function getCurrentUser(): Promise<User | null> {
   try {
     const response = await apiRequest("GET", "/api/auth/me");
     return response.json();
@@ -40,7 +42,13 @@ export async function submitContactForm(data: {
   name: string;
   email: string;
   message: string;
-}): Promise<{ message: string }> {
+  subject?: string;
+}): Promise<{ message: string; ticketNumber?: string }> {
   const response = await apiRequest("POST", "/api/contact", data);
+  return response.json();
+}
+
+export async function getCustomerTickets(): Promise<any[]> {
+  const response = await apiRequest("GET", "/api/customer/tickets");
   return response.json();
 }

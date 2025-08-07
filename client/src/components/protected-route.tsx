@@ -10,17 +10,17 @@ interface ProtectedRouteProps {
 export function ProtectedRoute({ children }: ProtectedRouteProps) {
   const [, setLocation] = useLocation();
   
-  const { data: userData, isLoading, error } = useQuery({
+  const { data: user, isLoading, error } = useQuery({
     queryKey: ["/api/auth/me"],
     queryFn: getCurrentUser,
     retry: false,
   });
 
   useEffect(() => {
-    if (!isLoading && (!userData || error)) {
+    if (!isLoading && (!user || error)) {
       setLocation("/");
     }
-  }, [userData, isLoading, error, setLocation]);
+  }, [user, isLoading, error, setLocation]);
 
   if (isLoading) {
     return (
@@ -33,7 +33,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     );
   }
 
-  if (!userData || error) {
+  if (!user || error) {
     return null; // Will redirect in useEffect
   }
 

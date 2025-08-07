@@ -40,7 +40,10 @@ export class MemStorage implements IStorage {
       ...insertUser, 
       id,
       lastLogin: null,
-      isActive: true
+      isActive: true,
+      role: insertUser.role || "employee",
+      email: insertUser.email || null,
+      department: insertUser.department || null
     };
     this.users.set(id, user);
     return user;
@@ -82,7 +85,8 @@ export class MemStorage implements IStorage {
 
   async deleteExpiredSessions(): Promise<void> {
     const now = new Date();
-    for (const [sessionId, session] of this.sessions.entries()) {
+    const entries = Array.from(this.sessions.entries());
+    for (const [sessionId, session] of entries) {
       if (session.expiresAt <= now) {
         this.sessions.delete(sessionId);
       }

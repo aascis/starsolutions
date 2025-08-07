@@ -1,13 +1,24 @@
 import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { login } from "@/lib/auth";
 import { useLocation } from "wouter";
+
+const loginSchema = z.object({
+  username: z.string().min(1, "Username/Email is required"),
+  password: z.string().min(1, "Password is required"),
+  loginType: z.enum(["employee", "customer"]),
+  rememberMe: z.boolean().optional(),
+});
 
 interface LoginModalProps {
   isOpen: boolean;
@@ -18,22 +29,34 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
-  const [formData, setFormData] = useState({
-    username: "",
-    password: "",
-    rememberMe: false,
+  const [activeTab, setActiveTab] = useState("employee");
+
+  const form = useForm({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      username: "",
+      password: "",
+      loginType: "employee" as const,
+      rememberMe: false,
+    },
   });
 
   const loginMutation = useMutation({
     mutationFn: login,
     onSuccess: (data) => {
-      toast({
-        title: "Login successful!",
-        description: `Welcome back, ${data.user.displayName}`,
-      });
       queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+      toast({
+        title: "Login successful",
+        description: `Welcome ${data.user.displayName}!`,
+      });
       onClose();
-      setLocation("/dashboard");
+      
+      // Redirect based on user role
+      if (data.user.role === 'customer') {
+        setLocation("/customer-dashboard");
+      } else {
+        setLocation("/dashboard");
+      }
     },
     onError: (error) => {
       toast({
@@ -44,123 +67,105 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
     },
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    loginMutation.mutate(formData);
-  };
-
-  const handleInputChange = (field: keyof typeof formData) => (
-    e: React.ChangeEvent<HTMLInputElement>
-  ) => {
-    const value = field === "rememberMe" ? e.target.checked : e.target.value;
-    setFormData((prev) => ({ ...prev, [field]: value }));
-  };
-
-  const handleClose = () => {
-    setFormData({ username: "", password: "", rememberMe: false });
-    onClose();
+  const onSubmit = (data: z.infer<typeof loginSchema>) => {
+    loginMutation.mutate({
+      ...data,
+      loginType: activeTab as "employee" | "customer"
+    });
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
+    <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-center text-3xl font-bold text-gray-900 mb-2">
+          <DialogTitle className="text-center text-2xl font-bold bg-gradient-to-r from-orange-500 to-purple-600 bg-clip-text text-transparent">
             Welcome Back
           </DialogTitle>
-          <p className="text-center text-gray-600">Sign in to access your dashboard</p>
         </DialogHeader>
         
-        <form onSubmit={handleSubmit} className="space-y-6 mt-6">
-          <div>
-            <Label htmlFor="username" className="block text-sm font-medium text-gray-700 mb-2">
-              Username
-            </Label>
-            <Input
-              id="username"
-              type="text"
-              value={formData.username}
-              onChange={handleInputChange("username")}
-              placeholder="Enter your username"
-              required
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-            />
-          </div>
-          <div>
-            <Label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-2">
-              Password
-            </Label>
-            <Input
-              id="password"
-              type="password"
-              value={formData.password}
-              onChange={handleInputChange("password")}
-              placeholder="Enter your password"
-              required
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-            />
-          </div>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="rememberMe"
-                checked={formData.rememberMe}
-                onCheckedChange={(checked) =>
-                  setFormData((prev) => ({ ...prev, rememberMe: checked as boolean }))
-                }
-              />
-              <Label htmlFor="rememberMe" className="text-sm text-gray-600">
-                Remember me
-              </Label>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                const element = document.getElementById("contact");
-                if (element) {
-                  handleClose();
-                  const offsetTop = element.offsetTop - 64;
-                  window.scrollTo({
-                    top: offsetTop,
-                    behavior: "smooth",
-                  });
-                }
-              }}
-              className="text-sm text-orange-500 hover:underline"
-            >
-              Forgot password?
-            </button>
-          </div>
-          <Button
-            type="submit"
-            disabled={loginMutation.isPending}
-            className="w-full bg-gradient-to-r from-orange-500 to-purple-500 text-white py-3 rounded-lg font-semibold hover:shadow-lg transition-all"
-          >
-            {loginMutation.isPending ? "Signing in..." : "Sign In"}
-          </Button>
-        </form>
-        
-        <div className="mt-6 text-center">
-          <p className="text-sm text-gray-600">
-            Need access?{" "}
-            <button
-              onClick={() => {
-                const element = document.getElementById("contact");
-                if (element) {
-                  handleClose();
-                  const offsetTop = element.offsetTop - 64;
-                  window.scrollTo({
-                    top: offsetTop,
-                    behavior: "smooth",
-                  });
-                }
-              }}
-              className="text-orange-500 hover:underline"
-            >
-              Contact your administrator
-            </button>
-          </p>
-        </div>
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="employee">Employee</TabsTrigger>
+            <TabsTrigger value="customer">Customer</TabsTrigger>
+          </TabsList>
+          
+          <TabsContent value="employee" className="space-y-4">
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="employee-username">Username</Label>
+                <Input
+                  id="employee-username"
+                  placeholder="Enter your AD username"
+                  {...form.register("username")}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="employee-password">Password</Label>
+                <Input
+                  id="employee-password"
+                  type="password"
+                  placeholder="Enter your password"
+                  {...form.register("password")}
+                />
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="employee-remember"
+                  {...form.register("rememberMe")}
+                />
+                <Label htmlFor="employee-remember" className="text-sm">
+                  Remember me
+                </Label>
+              </div>
+              <Button 
+                type="submit" 
+                className="w-full"
+                disabled={loginMutation.isPending}
+              >
+                {loginMutation.isPending ? "Signing in..." : "Sign In"}
+              </Button>
+            </form>
+          </TabsContent>
+          
+          <TabsContent value="customer" className="space-y-4">
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="customer-email">Email</Label>
+                <Input
+                  id="customer-email"
+                  type="email"
+                  placeholder="Enter your email"
+                  {...form.register("username")}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="customer-password">Password</Label>
+                <Input
+                  id="customer-password"
+                  type="password"
+                  placeholder="Enter your password"
+                  {...form.register("password")}
+                />
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="customer-remember"
+                  {...form.register("rememberMe")}
+                />
+                <Label htmlFor="customer-remember" className="text-sm">
+                  Remember me
+                </Label>
+              </div>
+              <Button 
+                type="submit" 
+                className="w-full"
+                disabled={loginMutation.isPending}
+              >
+                {loginMutation.isPending ? "Signing in..." : "Sign In"}
+              </Button>
+            </form>
+          </TabsContent>
+        </Tabs>
       </DialogContent>
     </Dialog>
   );

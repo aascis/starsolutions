@@ -20,15 +20,17 @@ export function ContactSection() {
     mutationFn: submitContactForm,
     onSuccess: (data) => {
       toast({
-        title: "Message sent!",
-        description: data.message,
+        title: "Message sent successfully!",
+        description: data.ticketNumber 
+          ? `Your ticket number is: ${data.ticketNumber}`
+          : "We'll get back to you soon.",
       });
       setFormData({ name: "", email: "", message: "" });
     },
     onError: (error) => {
       toast({
         title: "Error",
-        description: error instanceof Error ? error.message : "Failed to send message",
+        description: "Failed to send message. Please try again.",
         variant: "destructive",
       });
     },
@@ -36,7 +38,12 @@ export function ContactSection() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    contactMutation.mutate(formData);
+    contactMutation.mutate({
+      name: formData.name,
+      email: formData.email,
+      message: formData.message,
+      subject: `Contact Form Inquiry from ${formData.name}`
+    });
   };
 
   const handleInputChange = (field: keyof typeof formData) => (

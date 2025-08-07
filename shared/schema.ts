@@ -8,6 +8,7 @@ export const users = pgTable("users", {
   displayName: text("display_name").notNull(),
   email: text("email"),
   department: text("department"),
+  role: text("role").default("employee"),
   lastLogin: timestamp("last_login"),
   isActive: boolean("is_active").default(true),
 });
@@ -23,11 +24,13 @@ export const insertUserSchema = createInsertSchema(users).pick({
   displayName: true,
   email: true,
   department: true,
+  role: true,
 });
 
 export const loginSchema = z.object({
-  username: z.string().min(1, "Username is required"),
+  username: z.string().min(1, "Username/Email is required"),
   password: z.string().min(1, "Password is required"),
+  loginType: z.enum(["employee", "customer"]),
   rememberMe: z.boolean().optional(),
 });
 

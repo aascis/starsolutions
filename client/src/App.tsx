@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { ProtectedRoute } from "@/components/protected-route";
 import Landing from "@/pages/landing";
 import Dashboard from "@/pages/dashboard";
+import CustomerDashboard from "@/pages/customer-dashboard";
 
 function Router() {
   return (
@@ -14,6 +15,11 @@ function Router() {
       <Route path="/dashboard">
         <ProtectedRoute>
           <Dashboard />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/customer-dashboard">
+        <ProtectedRoute>
+          <CustomerDashboard />
         </ProtectedRoute>
       </Route>
       {/* Fallback to Landing */}
